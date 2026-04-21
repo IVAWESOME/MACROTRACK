@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #161618;
+    --surface2: #1e1e21;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0ede8;
+    --muted: #7a7875;
+    --accent: #c8f065;
+    --accent2: #65d4f0;
+    --accent3: #f0a065;
+    --accent4: #f065a8;
+    --protein: #65d4f0;
+    --carbs: #f0a065;
+    --fat: #f065a8;
+    --cal: #c8f065;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 860px;
+    padding: 0 1rem 4rem;
+  }
+
+  header {
+    padding: 2rem 0 1.5rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+
+  .logo {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .logo span { color: var(--text); }
+
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .date-label {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 100px;
+    text-align: center;
+  }
+
+  .nav-btn {
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    color: var(--text);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: background 0.15s;
+  }
+
+  .nav-btn:hover { background: var(--border2); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 50px;
+    padding: 4px;
+    margin-bottom: 1.5rem;
+    width: fit-content;
+  }
+
+  .tab {
+    padding: 7px 18px;
+    border-radius: 50px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.18s;
+    font-family: var(--font);
+    letter-spacing: 0.03em;
+  }
+
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    border: 0.5px solid var(--border2);
+  }
+
+  /* Metric cards */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .metric-card.cal::before { background: var(--cal); }
+  .metric-card.protein::before { background: var(--protein); }
+  .metric-card.carbs::before { background: var(--carbs); }
+  .metric-card.fat::before { background: var(--fat); }
+
+  .metric-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family: var(--mono);
+  }
+
+  .metric-value {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .metric-card.cal .metric-value { color: var(--cal); }
+  .metric-card.protein .metric-value { color: var(--protein); }
+  .metric-card.carbs .metric-value { color: var(--carbs); }
+  .metric-card.fat .metric-value { color: var(--fat); }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 8px;
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .metric-card.cal .progress-fill { background: var(--cal); }
+  .metric-card.protein .progress-fill { background: var(--protein); }
+  .metric-card.carbs .progress-fill { background: var(--carbs); }
+  .metric-card.fat .progress-fill { background: var(--fat); }
+
+  /* Chart row */
+  .chart-row {
+    display: grid;
+    grid-template-columns: 1fr 140px;
+    gap: 16px;
+    margin-bottom: 1.5rem;
+    align-items: center;
+  }
+
+  .bar-macro-wrap { flex: 1; }
+
+  .bar-macro-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  .bar-macro {
+    height: 10px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .donut-wrap {
+    position: relative;
+    width: 140px;
+    height: 140px;
+  }
+
+  /* Add food section */
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 10px;
+  }
+
+  .add-food-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .field-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .field-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-family: var(--mono); }
+
+  input[type=text], input[type=number], select, textarea {
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus {
+    border-color: rgba(200,240,101,0.4);
+  }
+
+  input[type=text] { flex: 1; min-width: 130px; }
+  input[type=number] { width: 76px; }
+
+  select {
+    cursor: pointer;
+    appearance: none;
+    padding-right: 24px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237a7875'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  .btn {
+    background: transparent;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: var(--surface2); }
+
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0e0e0f;
+    font-weight: 600;
+  }
+
+  .btn-accent:hover { opacity: 0.88; background: var(--accent); }
+
+  .btn-danger {
+    color: var(--accent4);
+    border-color: transparent;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+
+  /* Food list */
+  .meal-group { margin-bottom: 1rem; }
+
+  .meal-header {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-family: var(--mono);
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0 6px;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 4px;
+  }
+
+  .food-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+
+  .food-row:last-child { border-bottom: none; }
+  .food-name { flex: 1; font-weight: 500; }
+
+  .macro-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .tag-p { background: rgba(101,212,240,0.12); color: var(--protein); }
+  .tag-c { background: rgba(240,160,101,0.12); color: var(--carbs); }
+  .tag-f { background: rgba(240,101,168,0.12); color: var(--fat); }
+
+  .food-cal {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 60px;
+    text-align: right;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: var(--mono);
+    border: 0.5px dashed var(--border2);
+    border-radius: var(--radius);
+  }
+
+  /* Profile tab */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .profile-section {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+
+  .profile-section h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 1rem;
+  }
+
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .tdee-box {
+    background: var(--surface2);
+    border: 0.5px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+
+  .tdee-item { text-align: center; }
+
+  .tdee-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+
+  .tdee-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+    font-family: var(--mono);
+  }
+
+  /* History tab */
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .history-item:hover { border-color: var(--border2); }
+
+  .history-date {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 90px;
+  }
+
+  .history-bar-wrap { flex: 1; }
+
+  .history-cal {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    min-width: 72px;
+    text-align: right;
+  }
+
+  .history-macros {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 130px;
+    text-align: right;
+  }
+
+  /* Workout tab */
+  .workout-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 10px;
+  }
+
+  .workout-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .workout-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .workout-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .badge-strength { background: rgba(101,212,240,0.1); color: var(--protein); border: 0.5px solid rgba(101,212,240,0.2); }
+  .badge-cardio { background: rgba(200,240,101,0.1); color: var(--accent); border: 0.5px solid rgba(200,240,101,0.2); }
+  .badge-recovery { background: rgba(240,160,101,0.1); color: var(--carbs); border: 0.5px solid rgba(240,160,101,0.2); }
+  .badge-hiit { background: rgba(240,101,168,0.1); color: var(--fat); border: 0.5px solid rgba(240,101,168,0.2); }
+
+  .exercise-list { list-style: none; }
+
+  .exercise-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 13px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .exercise-item:last-child { border-bottom: none; }
+
+  .exercise-name { flex: 1; }
+
+  .exercise-detail {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .goal-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+
+  .saved-toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: #0e0e0f;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 10px 22px;
+    border-radius: 50px;
+    transition: transform 0.3s ease;
+    z-index: 100;
+    font-family: var(--mono);
+  }
+
+  .saved-toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 600px) {
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-row { grid-template-columns: 1fr; }
+    .profile-grid { grid-template-columns: 1fr; }
+    .tdee-box { grid-template-columns: 1fr; }
+    .history-macros { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header>
+    <div class="logo">Macro<span>Track</span></div>
+    <div class="date-nav">
+      <button class="nav-btn" onclick="changeDay(-1)">&#8592;</button>
+      <span class="date-label" id="dateLabel"></span>
+      <button class="nav-btn" onclick="changeDay(1)">&#8594;</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('log', this)">Log</button>
+    <button class="tab" onclick="switchTab('profile', this)">Profile</button>
+    <button class="tab" onclick="switchTab('workouts', this)">Workouts</button>
+    <button class="tab" onclick="switchTab('history', this)">History</button>
+  </div>
+
+  <!-- LOG TAB -->
+  <div id="tab-log">
+    <div class="metrics-grid" id="metricsGrid"></div>
+
+    <div class="chart-row">
+      <div>
+        <div class="bar-macro-label" id="barLabelP"><span>Protein</span><span></span></div>
+        <div class="bar-macro"><div id="barP" class="progress-fill" style="background:var(--protein);height:10px;border-radius:5px;"></div></div>
+        <div class="bar-macro-label" id="barLabelC"><span>Carbs</span><span></span></div>
+        <div class="bar-macro"><div id="barC" class="progress-fill" style="background:var(--carbs);height:10px;border-radius:5px;"></div></div>
+        <div class="bar-macro-label" id="barLabelF"><span>Fat</span><span></span></div>
+        <div class="bar-macro"><div id="barF" class="progress-fill" style="background:var(--fat);height:10px;border-radius:5px;"></div></div>
+      </div>
+      <div class="donut-wrap">
+        <canvas id="donutChart" width="140" height="140" role="img" aria-label="Macro split donut chart"></canvas>
+      </div>
+    </div>
+
+    <div class="add-food-row">
+      <div class="field-wrap" style="flex:2;min-width:130px;">
+        <span class="field-label">Food name</span>
+        <input type="text" id="foodName" placeholder="Chicken breast, oats…" />
+      </div>
+      <div class="field-wrap">
+        <span class="field-label">Calories</span>
+        <input type="number" id="inCal" placeholder="0" min="0" />
+      </div>
+      <div class="field-wrap">
+        <span class="field-label">Protein (g)</span>
+        <input type="number" id="inPro" placeholder="0" min="0" />
+      </div>
+      <div class="field-wrap">
+        <span class="field-label">Carbs (g)</span>
+        <input type="number" id="inCarb" placeholder="0" min="0" />
+      </div>
+      <div class="field-wrap">
+        <span class="field-label">Fat (g)</span>
+        <input type="number" id="inFat" placeholder="0" min="0" />
+      </div>
+      <div class="field-wrap">
+        <span class="field-label">Meal</span>
+        <select id="mealType">
+          <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
+        </select>
+      </div>
+      <button class="btn btn-accent" onclick="addFood()">Add</button>
+    </div>
+
+    <div id="foodList"></div>
+  </div>
+
+  <!-- PROFILE TAB -->
+  <div id="tab-profile" style="display:none;">
+    <div class="profile-grid">
+      <div class="profile-section">
+        <h3>Body stats</h3>
+        <div class="field-row">
+          <span class="field-label">Age</span>
+          <input type="number" id="pAge" placeholder="25" style="width:100%;" />
+        </div>
+        <div class="field-row">
+          <span class="field-label">Sex</span>
+          <select id="pSex" style="width:100%;">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Weight (lbs)</span>
+          <input type="number" id="pWeight" placeholder="165" style="width:100%;" />
+        </div>
+        <div class="field-row">
+          <span class="field-label">Height (ft)</span>
+          <input type="number" id="pHeightFt" placeholder="5" style="width:100%;" />
+        </div>
+        <div class="field-row">
+          <span class="field-label">Height (in)</span>
+          <input type="number" id="pHeightIn" placeholder="10" style="width:100%;" />
+        </div>
+      </div>
+      <div class="profile-section">
+        <h3>Goals & activity</h3>
+        <div class="field-row">
+          <span class="field-label">Primary goal</span>
+          <select id="pGoal" style="width:100%;">
+            <option value="lose">Lose fat</option>
+            <option value="maintain">Maintain weight</option>
+            <option value="gain">Build muscle</option>
+            <option value="performance">Athletic performance</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Activity level</span>
+          <select id="pActivity" style="width:100%;">
+            <option value="1.2">Sedentary (desk job)</option>
+            <option value="1.375">Lightly active (1-3x/wk)</option>
+            <option value="1.55">Moderately active (3-5x/wk)</option>
+            <option value="1.725">Very active (6-7x/wk)</option>
+            <option value="1.9">Extremely active (2x/day)</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Experience level</span>
+          <select id="pExp" style="width:100%;">
+            <option value="beginner">Beginner (0-1 yr)</option>
+            <option value="intermediate">Intermediate (1-3 yr)</option>
+            <option value="advanced">Advanced (3+ yr)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="tdee-box" id="tdeeBox" style="display:none;">
+      <div class="tdee-item">
+        <div class="tdee-value" id="tdeeVal">—</div>
+        <div class="tdee-label">TDEE (kcal)</div>
+      </div>
+      <div class="tdee-item">
+        <div class="tdee-value" id="targetCalVal">—</div>
+        <div class="tdee-label">Target (kcal)</div>
+      </div>
+      <div class="tdee-item">
+        <div class="tdee-value" id="bmiVal">—</div>
+        <div class="tdee-label">BMI</div>
+      </div>
+    </div>
+
+    <div id="macroRecommendBox" style="display:none;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem;">
+      <p class="section-label" style="margin-bottom:12px;">Recommended daily macros</p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;" id="recommendedMacros"></div>
+      <button class="btn btn-accent" onclick="applyMacros()">Apply these goals</button>
+    </div>
+
+    <button class="btn btn-accent" onclick="saveProfile()">Calculate & save</button>
+  </div>
+
+  <!-- WORKOUTS TAB -->
+  <div id="tab-workouts" style="display:none;">
+    <div id="workoutContent"></div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" style="display:none;">
+    <div id="historyContent"></div>
+  </div>
+</div>
+
+<div class="saved-toast" id="toast">Saved!</div>
+
+<script>
+let state = {
+  goals: { cal: 2000, pro: 150, carb: 200, fat: 65 },
+  profile: {},
+  logs: {},
+  currentDate: new Date().toISOString().slice(0,10)
+};
+
+try { const s = localStorage.getItem('macroTrackState'); if(s) { const p = JSON.parse(s); state = { ...state, ...p }; state.currentDate = new Date().toISOString().slice(0,10); } } catch(e) {}
+
+function save() { try { localStorage.setItem('macroTrackState', JSON.stringify(state)); } catch(e) {} }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg || 'Saved!';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function dateStr(offset) {
+  const d = new Date(state.currentDate + 'T12:00:00');
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().slice(0,10);
+}
+
+function formatDate(ds) {
+  const today = new Date().toISOString().slice(0,10);
+  const yest = (() => { const d=new Date(); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); })();
+  if(ds === today) return 'Today';
+  if(ds === yest) return 'Yesterday';
+  const d = new Date(ds + 'T12:00:00');
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function changeDay(dir) {
+  state.currentDate = dateStr(dir);
+  save();
+  render();
+}
+
+function getTotals(date) {
+  return (state.logs[date]||[]).reduce((a,f) => ({
+    cal: a.cal+(f.cal||0), pro: a.pro+(f.pro||0), carb: a.carb+(f.carb||0), fat: a.fat+(f.fat||0)
+  }), { cal:0, pro:0, carb:0, fat:0 });
+}
+
+function pct(v, g) { return Math.min(100, g>0 ? Math.round(v/g*100) : 0); }
+
+let donutInst = null;
+
+function renderMetrics() {
+  const t = getTotals(state.currentDate);
+  const g = state.goals;
+  const items = [
+    { key: 'cal', label: 'Calories', val: Math.round(t.cal), goal: g.cal, unit: 'kcal' },
+    { key: 'protein', label: 'Protein', val: Math.round(t.pro), goal: g.pro, unit: 'g' },
+    { key: 'carbs', label: 'Carbs', val: Math.round(t.carb), goal: g.carb, unit: 'g' },
+    { key: 'fat', label: 'Fat', val: Math.round(t.fat), goal: g.fat, unit: 'g' },
+  ];
+  document.getElementById('metricsGrid').innerHTML = items.map(it => {
+    const p = pct(it.val, it.goal);
+    const rem = Math.max(0, it.goal - it.val);
+    return `<div class="metric-card ${it.key}">
+      <div class="metric-label">${it.label}</div>
+      <div class="metric-value">${it.val}</div>
+      <div class="metric-sub">${rem} ${it.unit} left</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${p}%"></div></div>
+    </div>`;
+  }).join('');
+
+  const setBar = (id, labelId, val, goal, name) => {
+    const p = pct(val, goal);
+    document.getElementById(id).style.width = p + '%';
+    document.getElementById(labelId).innerHTML = `<span>${name}</span><span style="font-family:var(--mono);font-size:11px;">${Math.round(val)}g / ${goal}g</span>`;
+  };
+  setBar('barP','barLabelP', t.pro, g.pro, 'Protein');
+  setBar('barC','barLabelC', t.carb, g.carb, 'Carbs');
+  setBar('barF','barLabelF', t.fat, g.fat, 'Fat');
+
+  const proK = t.pro*4, carbK = t.carb*4, fatK = t.fat*9;
+  const canvas = document.getElementById('donutChart');
+  const ctx = canvas.getContext('2d');
+  const total = proK + carbK + fatK || 1;
+  const data = [proK/total, carbK/total, fatK/total];
+  const colors = ['#65d4f0','#f0a065','#f065a8'];
+  const cx=70, cy=70, R=60, r=40;
+  ctx.clearRect(0,0,140,140);
+  let start = -Math.PI/2;
+  data.forEach((d,i) => {
+    const end = start + d * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,R,start,end);
+    ctx.closePath();
+    ctx.fillStyle = colors[i];
+    ctx.fill();
+    start = end;
+  });
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle = '#161618';
+  ctx.fill();
+  ctx.fillStyle = '#f0ede8';
+  ctx.font = '600 13px Syne,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(Math.round(t.cal), cx, cy-6);
+  ctx.fillStyle = '#7a7875';
+  ctx.font = '400 10px DM Mono,monospace';
+  ctx.fillText('kcal', cx, cy+9);
+}
+
+function renderFoodList() {
+  const foods = state.logs[state.currentDate] || [];
+  const container = document.getElementById('foodList');
+  if(!foods.length) {
+    container.innerHTML = '<div class="empty-state">No foods logged yet — add one above.</div>';
+    return;
+  }
+  const meals = ['Breakfast','Lunch','Dinner','Snack'];
+  let html = '';
+  meals.forEach(meal => {
+    const mf = foods.filter(f=>f.meal===meal);
+    if(!mf.length) return;
+    const mt = mf.reduce((a,f)=>({cal:a.cal+(f.cal||0),pro:a.pro+(f.pro||0),carb:a.carb+(f.carb||0),fat:a.fat+(f.fat||0)}),{cal:0,pro:0,carb:0,fat:0});
+    html += `<div class="meal-group"><div class="meal-header"><span>${meal}</span><span>${Math.round(mt.cal)} kcal</span></div>`;
+    mf.forEach(f => {
+      const idx = foods.indexOf(f);
+      html += `<div class="food-row">
+        <span class="food-name">${f.name}</span>
+        <span class="macro-tag tag-p">${f.pro}P</span>
+        <span class="macro-tag tag-c">${f.carb}C</span>
+        <span class="macro-tag tag-f">${f.fat}F</span>
+        <span class="food-cal">${f.cal} cal</span>
+        <button class="btn btn-danger" onclick="removeFood(${idx})">&#x2715;</button>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  container.innerHTML = html;
+}
+
+function addFood() {
+  const name = document.getElementById('foodName').value.trim();
+  if(!name) return;
+  const cal=parseFloat(document.getElementById('inCal').value)||0;
+  const pro=parseFloat(document.getElementById('inPro').value)||0;
+  const carb=parseFloat(document.getElementById('inCarb').value)||0;
+  const fat=parseFloat(document.getElementById('inFat').value)||0;
+  const meal=document.getElementById('mealType').value;
+  if(!state.logs[state.currentDate]) state.logs[state.currentDate]=[];
+  state.logs[state.currentDate].push({name,cal,pro,carb,fat,meal});
+  save();
+  ['foodName','inCal','inPro','inCarb','inFat'].forEach(id=>document.getElementById(id).value='');
+  renderMetrics(); renderFoodList();
+}
+
+function removeFood(idx) {
+  state.logs[state.currentDate].splice(idx,1);
+  save(); renderMetrics(); renderFoodList();
+}
+
+// Profile & TDEE
+function calcTDEE(p) {
+  const wKg = (p.weight||165) * 0.453592;
+  const hCm = ((p.heightFt||5)*12 + (p.heightIn||10)) * 2.54;
+  const age = p.age||25;
+  let bmr;
+  if(p.sex==='female') bmr = 10*wKg + 6.25*hCm - 5*age - 161;
+  else bmr = 10*wKg + 6.25*hCm - 5*age + 5;
+  return Math.round(bmr * (parseFloat(p.activity)||1.55));
+}
+
+function calcBMI(p) {
+  const wKg = (p.weight||165) * 0.453592;
+  const hM = ((p.heightFt||5)*12 + (p.heightIn||10)) * 0.0254;
+  return (wKg / (hM*hM)).toFixed(1);
+}
+
+function getTargetCal(tdee, goal) {
+  if(goal==='lose') return Math.round(tdee - 500);
+  if(goal==='gain') return Math.round(tdee + 300);
+  return tdee;
+}
+
+function getMacros(targetCal, weight, goal) {
+  const wLbs = weight||165;
+  let pro, fat, carb;
+  if(goal==='lose') { pro=Math.round(wLbs*1.0); fat=Math.round(targetCal*0.28/9); }
+  else if(goal==='gain') { pro=Math.round(wLbs*1.0); fat=Math.round(targetCal*0.28/9); }
+  else if(goal==='performance') { pro=Math.round(wLbs*1.0); fat=Math.round(targetCal*0.25/9); }
+  else { pro=Math.round(wLbs*0.82); fat=Math.round(targetCal*0.30/9); }
+  carb = Math.round((targetCal - pro*4 - fat*9)/4);
+  return { cal: targetCal, pro, carb, fat };
+}
+
+function saveProfile() {
+  const p = {
+    age: parseInt(document.getElementById('pAge').value)||25,
+    sex: document.getElementById('pSex').value,
+    weight: parseFloat(document.getElementById('pWeight').value)||165,
+    heightFt: parseInt(document.getElementById('pHeightFt').value)||5,
+    heightIn: parseInt(document.getElementById('pHeightIn').value)||10,
+    goal: document.getElementById('pGoal').value,
+    activity: document.getElementById('pActivity').value,
+    exp: document.getElementById('pExp').value
+  };
+  state.profile = p;
+  const tdee = calcTDEE(p);
+  const targetCal = getTargetCal(tdee, p.goal);
+  const bmi = calcBMI(p);
+  const macros = getMacros(targetCal, p.weight, p.goal);
+  state.profile.tdee = tdee;
+  state.profile.targetCal = targetCal;
+  state.profile.recommendedMacros = macros;
+  save();
+  document.getElementById('tdeeBox').style.display='grid';
+  document.getElementById('tdeeVal').textContent = tdee;
+  document.getElementById('targetCalVal').textContent = targetCal;
+  document.getElementById('bmiVal').textContent = bmi;
+  const box = document.getElementById('macroRecommendBox');
+  box.style.display='block';
+  const mColors = [{label:'Calories',val:macros.cal,unit:'kcal',color:'var(--cal)'},{label:'Protein',val:macros.pro,unit:'g',color:'var(--protein)'},{label:'Carbs',val:macros.carb,unit:'g',color:'var(--carbs)'},{label:'Fat',val:macros.fat,unit:'g',color:'var(--fat)'}];
+  document.getElementById('recommendedMacros').innerHTML = mColors.map(m=>`<div style="text-align:center;background:var(--surface2);border-radius:var(--radius-sm);padding:10px;"><div style="font-size:20px;font-weight:700;color:${m.color};font-family:var(--mono)">${m.val}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:2px">${m.label} (${m.unit})</div></div>`).join('');
+  toast('Profile saved!');
+}
+
+function applyMacros() {
+  if(state.profile.recommendedMacros) {
+    state.goals = { ...state.profile.recommendedMacros };
+    save();
+    toast('Goals updated!');
+    renderMetrics();
+  }
+}
+
+function renderProfileTab() {
+  const p = state.profile;
+  if(!p || !p.age) return;
+  document.getElementById('pAge').value = p.age||'';
+  document.getElementById('pSex').value = p.sex||'male';
+  document.getElementById('pWeight').value = p.weight||'';
+  document.getElementById('pHeightFt').value = p.heightFt||'';
+  document.getElementById('pHeightIn').value = p.heightIn||'';
+  document.getElementById('pGoal').value = p.goal||'lose';
+  document.getElementById('pActivity').value = p.activity||'1.55';
+  document.getElementById('pExp').value = p.exp||'intermediate';
+  if(p.tdee) {
+    document.getElementById('tdeeBox').style.display='grid';
+    document.getElementById('tdeeVal').textContent = p.tdee;
+    document.getElementById('targetCalVal').textContent = p.targetCal;
+    document.getElementById('bmiVal').textContent = calcBMI(p);
+  }
+  if(p.recommendedMacros) {
+    const box = document.getElementById('macroRecommendBox');
+    box.style.display='block';
+    const macros = p.recommendedMacros;
+    const mColors = [{label:'Calories',val:macros.cal,unit:'kcal',color:'var(--cal)'},{label:'Protein',val:macros.pro,unit:'g',color:'var(--protein)'},{label:'Carbs',val:macros.carb,unit:'g',color:'var(--carbs)'},{label:'Fat',val:macros.fat,unit:'g',color:'var(--fat)'}];
+    document.getElementById('recommendedMacros').innerHTML = mColors.map(m=>`<div style="text-align:center;background:var(--surface2);border-radius:var(--radius-sm);padding:10px;"><div style="font-size:20px;font-weight:700;color:${m.color};font-family:var(--mono)">${m.val}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:2px">${m.label} (${m.unit})</div></div>`).join('');
+  }
+}
+
+// Workouts
+const workoutPlans = {
+  lose: {
+    beginner: [
+      { title: 'Full body circuit', type: 'cardio', desc: 'Burn calories with compound movements', exercises: [
+        { name: 'Jumping jacks', detail: '3 × 30 sec' }, { name: 'Bodyweight squats', detail: '3 × 15' },
+        { name: 'Push-ups (knee)', detail: '3 × 10' }, { name: 'Mountain climbers', detail: '3 × 20' },
+        { name: 'Plank hold', detail: '3 × 20 sec' }
+      ]},
+      { title: 'Steady-state cardio', type: 'cardio', desc: 'Fat-burning aerobic base', exercises: [
+        { name: 'Brisk walk / light jog', detail: '30–40 min at 60–70% max HR' }, { name: 'Cool-down stretch', detail: '10 min' }
+      ]},
+      { title: 'Active recovery', type: 'recovery', desc: 'Keep moving, let muscles repair', exercises: [
+        { name: 'Yoga or stretching', detail: '20–30 min' }, { name: 'Foam rolling', detail: '10 min' }
+      ]}
+    ],
+    intermediate: [
+      { title: 'HIIT training', type: 'hiit', desc: 'Max calorie burn in minimum time', exercises: [
+        { name: 'Burpees', detail: '4 × 10' }, { name: 'Kettlebell swings', detail: '4 × 15' },
+        { name: 'Box jumps', detail: '3 × 10' }, { name: 'Battle ropes', detail: '4 × 30 sec' },
+        { name: 'Sprints (20m)', detail: '6 × 20m' }
+      ]},
+      { title: 'Resistance + cardio', type: 'strength', desc: 'Build metabolically active muscle', exercises: [
+        { name: 'Dumbbell deadlifts', detail: '4 × 10' }, { name: 'Goblet squat', detail: '3 × 12' },
+        { name: 'Incline push-up', detail: '3 × 15' }, { name: 'Bent-over row', detail: '3 × 12' },
+        { name: 'Treadmill incline walk', detail: '20 min' }
+      ]},
+      { title: 'Active recovery + mobility', type: 'recovery', desc: 'Recover smart', exercises: [
+        { name: 'Swimming or cycling', detail: '25 min easy' }, { name: 'Hip flexor stretches', detail: '3 × 30 sec' }
+      ]}
+    ],
+    advanced: [
+      { title: 'Metabolic conditioning', type: 'hiit', desc: 'Elite calorie torching', exercises: [
+        { name: 'Clean & press', detail: '5 × 6' }, { name: 'Barbell thrusters', detail: '4 × 8' },
+        { name: 'Pull-ups', detail: '4 × AMRAP' }, { name: 'Sled push', detail: '6 × 20m' },
+        { name: 'Assault bike', detail: '5 × 30 sec all-out' }
+      ]},
+      { title: 'Upper / lower split', type: 'strength', desc: 'Maintain muscle while in deficit', exercises: [
+        { name: 'Bench press', detail: '4 × 8 @75% 1RM' }, { name: 'Barbell squat', detail: '4 × 8' },
+        { name: 'Weighted pull-ups', detail: '4 × 6' }, { name: 'Romanian deadlift', detail: '3 × 10' },
+        { name: 'Cable face pulls', detail: '3 × 15' }
+      ]},
+      { title: 'Zone 2 cardio + core', type: 'cardio', desc: 'Aerobic base & stability', exercises: [
+        { name: 'Steady run / row', detail: '40–50 min @ Z2' }, { name: 'Hanging leg raises', detail: '3 × 15' },
+        { name: 'Ab wheel rollout', detail: '3 × 10' }
+      ]}
+    ]
+  },
+  gain: {
+    beginner: [
+      { title: 'Push day', type: 'strength', desc: 'Chest, shoulders, triceps', exercises: [
+        { name: 'Dumbbell bench press', detail: '3 × 10' }, { name: 'Overhead press', detail: '3 × 10' },
+        { name: 'Lateral raises', detail: '3 × 12' }, { name: 'Tricep pushdown', detail: '3 × 12' }
+      ]},
+      { title: 'Pull day', type: 'strength', desc: 'Back, biceps', exercises: [
+        { name: 'Lat pulldown', detail: '3 × 10' }, { name: 'Cable row', detail: '3 × 10' },
+        { name: 'Face pulls', detail: '3 × 15' }, { name: 'Dumbbell curls', detail: '3 × 12' }
+      ]},
+      { title: 'Leg day', type: 'strength', desc: 'Quads, hamstrings, glutes', exercises: [
+        { name: 'Goblet squat', detail: '3 × 12' }, { name: 'Leg press', detail: '3 × 12' },
+        { name: 'Leg curl', detail: '3 × 12' }, { name: 'Calf raises', detail: '3 × 15' }
+      ]}
+    ],
+    intermediate: [
+      { title: 'Upper body strength', type: 'strength', desc: 'Progressive overload upper', exercises: [
+        { name: 'Barbell bench press', detail: '4 × 8' }, { name: 'Barbell row', detail: '4 × 8' },
+        { name: 'DB shoulder press', detail: '3 × 10' }, { name: 'Weighted dips', detail: '3 × 8' },
+        { name: 'EZ bar curl', detail: '3 × 10' }
+      ]},
+      { title: 'Lower body strength', type: 'strength', desc: 'Squat & hinge focus', exercises: [
+        { name: 'Barbell squat', detail: '4 × 6' }, { name: 'Romanian deadlift', detail: '4 × 8' },
+        { name: 'Walking lunges', detail: '3 × 10/leg' }, { name: 'Leg curl', detail: '3 × 12' },
+        { name: 'Standing calf raises', detail: '4 × 15' }
+      ]},
+      { title: 'Hypertrophy accessory', type: 'strength', desc: 'Volume work for size', exercises: [
+        { name: 'Cable chest fly', detail: '4 × 15' }, { name: 'Incline DB curl', detail: '3 × 12' },
+        { name: 'Lateral raises', detail: '4 × 15' }, { name: 'Skull crushers', detail: '3 × 12' },
+        { name: 'Rope pushdown', detail: '3 × 15' }
+      ]}
+    ],
+    advanced: [
+      { title: 'Heavy compound day', type: 'strength', desc: 'Neural strength stimulus', exercises: [
+        { name: 'Squat', detail: '5 × 3 @87% 1RM' }, { name: 'Bench press', detail: '5 × 3 @87%' },
+        { name: 'Deadlift', detail: '3 × 3 @90%' }, { name: 'Overhead press', detail: '4 × 5' }
+      ]},
+      { title: 'Volume hypertrophy', type: 'strength', desc: 'Max muscle breakdown for growth', exercises: [
+        { name: 'Incline bench', detail: '4 × 10' }, { name: 'Weighted pull-ups', detail: '4 × 8' },
+        { name: 'Hack squat', detail: '4 × 12' }, { name: 'DB lateral raises', detail: '5 × 15' },
+        { name: 'Barbell curl', detail: '4 × 10' }
+      ]},
+      { title: 'Power & explosiveness', type: 'hiit', desc: 'Athletic capacity', exercises: [
+        { name: 'Power clean', detail: '5 × 3' }, { name: 'Box jumps', detail: '4 × 5' },
+        { name: 'Trap bar jump squat', detail: '4 × 5' }, { name: 'Band pull-apart', detail: '3 × 20' }
+      ]}
+    ]
+  },
+  maintain: {
+    beginner: [
+      { title: 'Total body strength', type: 'strength', desc: 'Build habit, build base', exercises: [
+        { name: 'Squat', detail: '3 × 12' }, { name: 'Push-ups', detail: '3 × 10' },
+        { name: 'Dumbbell row', detail: '3 × 12/side' }, { name: 'Hip hinge', detail: '3 × 10' }
+      ]},
+      { title: 'Cardio & mobility', type: 'cardio', desc: 'Heart health & flexibility', exercises: [
+        { name: 'Jog or bike', detail: '25–30 min' }, { name: 'Full-body stretch', detail: '10 min' }
+      ]}
+    ],
+    intermediate: [
+      { title: 'Push / pull / legs', type: 'strength', desc: 'Balanced 3-day split', exercises: [
+        { name: 'Bench press', detail: '3 × 10' }, { name: 'Lat pulldown', detail: '3 × 10' },
+        { name: 'Barbell squat', detail: '3 × 10' }, { name: 'Shoulder press', detail: '3 × 10' },
+        { name: 'Cable row', detail: '3 × 10' }
+      ]},
+      { title: 'Cardio endurance', type: 'cardio', desc: 'Cardiovascular maintenance', exercises: [
+        { name: 'Zone 2 run', detail: '30–40 min' }, { name: 'Jump rope', detail: '3 × 2 min' }
+      ]}
+    ],
+    advanced: [
+      { title: '4-day upper / lower', type: 'strength', desc: 'Maintain strength gains', exercises: [
+        { name: 'Squat', detail: '4 × 6 @80%' }, { name: 'Bench press', detail: '4 × 6 @80%' },
+        { name: 'Deadlift', detail: '3 × 5 @80%' }, { name: 'Row', detail: '4 × 8' },
+        { name: 'OHP', detail: '3 × 8' }
+      ]},
+      { title: 'Conditioning', type: 'cardio', desc: 'Aerobic capacity', exercises: [
+        { name: '5K run', detail: 'Tempo effort' }, { name: 'Rowing sprints', detail: '8 × 250m' }
+      ]}
+    ]
+  },
+  performance: {
+    beginner: [
+      { title: 'Athletic foundation', type: 'strength', desc: 'Build the engine', exercises: [
+        { name: 'Squat', detail: '3 × 10' }, { name: 'Deadlift (light)', detail: '3 × 8' },
+        { name: 'Push-ups', detail: '3 × 15' }, { name: 'Farmer carry', detail: '3 × 30m' }
+      ]},
+      { title: 'Conditioning base', type: 'cardio', desc: 'Aerobic capacity', exercises: [
+        { name: 'Run intervals', detail: '5 × 400m @ 80% effort' }, { name: 'Jump rope', detail: '5 min' }
+      ]}
+    ],
+    intermediate: [
+      { title: 'Power development', type: 'hiit', desc: 'Speed and explosiveness', exercises: [
+        { name: 'Box jumps', detail: '4 × 6' }, { name: 'Medicine ball slam', detail: '4 × 8' },
+        { name: 'Broad jumps', detail: '4 × 5' }, { name: 'Trap bar deadlift', detail: '4 × 5' },
+        { name: 'Sprint drills', detail: '6 × 40m' }
+      ]},
+      { title: 'Strength base', type: 'strength', desc: 'Build force production', exercises: [
+        { name: 'Back squat', detail: '4 × 5 @80%' }, { name: 'Bench press', detail: '4 × 5' },
+        { name: 'Pendlay row', detail: '4 × 6' }, { name: 'Weighted pull-ups', detail: '3 × 6' }
+      ]},
+      { title: 'Endurance', type: 'cardio', desc: 'Sport-specific cardio', exercises: [
+        { name: 'Tempo run 20 min', detail: '75–85% max HR' }, { name: 'Agility ladder drills', detail: '3 rounds' }
+      ]}
+    ],
+    advanced: [
+      { title: 'Olympic lifting', type: 'strength', desc: 'Power & technical skill', exercises: [
+        { name: 'Power clean', detail: '5 × 3 @80%' }, { name: 'Push jerk', detail: '4 × 4' },
+        { name: 'Snatch grip deadlift', detail: '4 × 5' }, { name: 'Front squat', detail: '4 × 4' }
+      ]},
+      { title: 'Speed & agility', type: 'hiit', desc: 'Sport performance', exercises: [
+        { name: 'Flying 30m sprints', detail: '8 reps, full recovery' }, { name: 'Reactive agility', detail: '4 × 30 sec' },
+        { name: 'Plyometric bounds', detail: '4 × 6' }, { name: 'Lateral hurdle jumps', detail: '3 × 8' }
+      ]},
+      { title: 'Aerobic capacity', type: 'cardio', desc: 'VO2max & threshold', exercises: [
+        { name: '4 × 4 min intervals', detail: '90-95% max HR w/ 3min rest' }, { name: 'Cool-down jog', detail: '10 min' }
+      ]}
+    ]
+  }
+};
+
+const badgeClass = { strength: 'badge-strength', cardio: 'badge-cardio', recovery: 'badge-recovery', hiit: 'badge-hiit' };
+const goalLabel = { lose: 'Fat Loss', gain: 'Muscle Gain', maintain: 'Maintenance', performance: 'Athletic Performance' };
+
+function renderWorkouts() {
+  const p = state.profile;
+  const goal = p.goal || 'maintain';
+  const exp = p.exp || 'intermediate';
+  const plans = workoutPlans[goal]?.[exp] || workoutPlans.maintain.intermediate;
+  const schedule = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let html = `<div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span class="goal-tag" style="background:rgba(200,240,101,0.1);color:var(--accent);border:0.5px solid rgba(200,240,101,0.2);">${goalLabel[goal]}</span>
+    <span class="goal-tag" style="background:rgba(101,212,240,0.1);color:var(--protein);border:0.5px solid rgba(101,212,240,0.2);">${(exp.charAt(0).toUpperCase()+exp.slice(1))}</span>
+    ${p.goal ? '' : '<span style="font-size:12px;color:var(--muted);font-family:var(--mono);">Fill in profile for personalized plans</span>'}
+  </div>`;
+  html += `<p style="font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:14px;">Recommended: ${plans.length} training days/week. Rotate rest days as needed.</p>`;
+  plans.forEach((w, i) => {
+    html += `<div class="workout-card">
+      <div class="workout-header">
+        <div>
+          <span style="font-size:11px;color:var(--muted);font-family:var(--mono);">Day ${i+1}</span>
+          <div class="workout-title">${w.title}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${w.desc}</div>
+        </div>
+        <span class="workout-badge ${badgeClass[w.type]}">${w.type}</span>
+      </div>
+      <ul class="exercise-list">
+        ${w.exercises.map(e=>`<li class="exercise-item"><span class="exercise-name">${e.name}</span><span class="exercise-detail">${e.detail}</span></li>`).join('')}
+      </ul>
+    </div>`;
+  });
+  document.getElementById('workoutContent').innerHTML = html;
+}
+
+function renderHistory() {
+  const dates = Object.keys(state.logs).filter(d=>state.logs[d].length>0).sort().reverse().slice(0,21);
+  const el = document.getElementById('historyContent');
+  if(!dates.length) { el.innerHTML = '<div class="empty-state">No history yet. Start logging!</div>'; return; }
+  let html = '';
+  dates.forEach(d => {
+    const t = getTotals(d);
+    const p = pct(t.cal, state.goals.cal);
+    const calColor = t.cal > state.goals.cal ? '#f065a8' : '#c8f065';
+    html += `<div class="history-item" onclick="jumpTo('${d}')">
+      <span class="history-date">${formatDate(d)}</span>
+      <div class="history-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${p}%;background:${calColor};transition:width .3s;"></div></div></div>
+      <span class="history-cal" style="color:${calColor}">${Math.round(t.cal)} kcal</span>
+      <span class="history-macros">${Math.round(t.pro)}P · ${Math.round(t.carb)}C · ${Math.round(t.fat)}F</span>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function jumpTo(date) {
+  state.currentDate = date;
+  save();
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.tab').classList.add('active');
+  ['profile','workouts','history'].forEach(n=>document.getElementById('tab-'+n).style.display='none');
+  document.getElementById('tab-log').style.display='block';
+  render();
+}
+
+function switchTab(name, el) {
+  ['log','profile','workouts','history'].forEach(t=>document.getElementById('tab-'+t).style.display='none');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).style.display='block';
+  el.classList.add('active');
+  if(name==='profile') renderProfileTab();
+  if(name==='workouts') renderWorkouts();
+  if(name==='history') renderHistory();
+}
+
+function render() {
+  document.getElementById('dateLabel').textContent = formatDate(state.currentDate);
+  renderMetrics();
+  renderFoodList();
+}
+
+document.getElementById('foodName').addEventListener('keydown', e => { if(e.key==='Enter') addFood(); });
+render();
+</script>
+</body>
+</html>
